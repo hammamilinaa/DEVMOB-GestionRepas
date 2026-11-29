@@ -17,24 +17,27 @@ class MainNavigation extends StatefulWidget {
 class _MainNavigationState extends State<MainNavigation> {
   int _index = 0; // onglet affiché (0 = Accueil)
 
-  // Les 5 pages, dans le même ordre que les onglets
-  final List<Widget> _pages = const [
-    HomePage(),
-    RecipeListPage(),
-    MealCalendarPage(),
-    ShoppingListPage(),
-    ProfilePage(),
-  ];
+  // Change d'onglet (utilisé par les raccourcis de l'accueil)
+  void _goToTab(int index) => setState(() => _index = index);
 
   @override
   Widget build(BuildContext context) {
+    // Les 5 pages, dans le même ordre que les onglets
+    final pages = [
+      HomePage(onGoToTab: _goToTab),
+      const RecipeListPage(),
+      const MealCalendarPage(),
+      const ShoppingListPage(),
+      const ProfilePage(),
+    ];
+
     return Scaffold(
       // IndexedStack garde chaque page en vie quand on change d'onglet
-      body: IndexedStack(index: _index, children: _pages),
+      body: IndexedStack(index: _index, children: pages),
 
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
+        onDestinationSelected: _goToTab,
         backgroundColor: Colors.white,
         indicatorColor: AppColors.sage,
         destinations: const [
