@@ -4,6 +4,9 @@ import '../../models/recipe_categories.dart';
 import '../../providers/recipe_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/recipe_card.dart';
+import 'add_recipe_page.dart';
+import 'favorites_page.dart';
+import 'recipe_detail_page.dart';
 
 // Liste des recettes : recherche, catégories et grille de cartes
 class RecipeListPage extends StatefulWidget {
@@ -23,16 +26,27 @@ class _RecipeListPageState extends State<RecipeListPage> {
     final recipes = provider.search(query: _query, category: _category);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Mes recettes')),
+      appBar: AppBar(
+        title: const Text('Mes recettes'),
+        actions: [
+          // Accès rapide aux favoris
+          IconButton(
+            tooltip: 'Mes favoris',
+            icon: const Icon(Icons.favorite_border),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const FavoritesPage()),
+            ),
+          ),
+        ],
+      ),
 
-      // Bouton vert "+" (le formulaire d'ajout arrive au commit 11)
+      // Bouton vert "+" : ouvre le formulaire d'ajout
       floatingActionButton: FloatingActionButton(
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         onPressed: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-                content: Text("Le formulaire d'ajout arrive bientôt")),
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const AddRecipePage()),
           );
         },
         child: const Icon(Icons.add),
@@ -90,6 +104,12 @@ class _RecipeListPageState extends State<RecipeListPage> {
                       final recipe = recipes[index];
                       return RecipeCard(
                         recipe: recipe,
+                        // Toucher la carte ouvre la page de détail
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                              builder: (_) =>
+                                  RecipeDetailPage(recipeId: recipe.id)),
+                        ),
                         onFavorite: () => context
                             .read<RecipeProvider>()
                             .toggleFavorite(recipe),
