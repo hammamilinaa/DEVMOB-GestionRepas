@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/meal_plan.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/meal_plan_provider.dart';
+import '../../providers/recipe_provider.dart';
 import '../../theme/app_theme.dart';
 import '../recipe/favorites_page.dart';
 
@@ -26,10 +28,20 @@ class HomePage extends StatelessWidget {
     return '${_days[now.weekday - 1]} ${now.day} ${_months[now.month - 1]}';
   }
 
+  // Nom de la recette planifiée aujourd'hui pour ce créneau
+  String _recipeName(
+      MealPlanProvider plans, RecipeProvider recipes, MealSlot slot) {
+    final plan = plans.getPlan(DateTime.now(), slot);
+    if (plan == null) return 'Non planifié';
+    return recipes.getById(plan.recipeId)?.name ?? 'Non planifié';
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().user;
     final name = user?.name ?? '';
+    final mealPlans = context.watch<MealPlanProvider>();
+    final recipes = context.watch<RecipeProvider>();
 
     return Scaffold(
       body: SafeArea(
@@ -143,7 +155,7 @@ class HomePage extends StatelessWidget {
             for (final slot in MealSlot.values)
               _TodayMealTile(
                 title: slot.label,
-                subtitle: 'Non planifié', // remplacé au commit 15
+                subtitle: _recipeName(mealPlans, recipes, slot),
                 onTap: () => onGoToTab(2),
               ),
           ],

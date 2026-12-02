@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
+import 'providers/meal_plan_provider.dart';
 import 'providers/recipe_provider.dart';
 import 'services/storage_service.dart';
 import 'theme/app_theme.dart';
@@ -10,15 +12,19 @@ import 'views/auth/auth_gate.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized(); // obligatoire avant un "await"
   await StorageService.init(); // ouvre la base de données
+  await initializeDateFormatting('fr_FR'); // jours et mois en français
 
   runApp(
     // Rend les providers accessibles dans toute l'appli
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
-        // RecipeProvider a besoin d'AuthProvider pour connaître l'utilisateur
+        // Ces deux providers ont besoin d'AuthProvider pour connaître l'utilisateur
         ChangeNotifierProvider(
           create: (context) => RecipeProvider(context.read<AuthProvider>()),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => MealPlanProvider(context.read<AuthProvider>()),
         ),
       ],
       child: const MyApp(),
