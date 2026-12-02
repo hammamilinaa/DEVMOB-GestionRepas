@@ -7,6 +7,7 @@ import '../../providers/recipe_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/meal_tile.dart';
 import '../recipe/recipe_detail_page.dart';
+import 'assign_recipe_page.dart';
 
 // Calendrier des repas : semaine en haut, 3 créneaux du jour en dessous
 class MealCalendarPage extends StatefulWidget {
@@ -19,6 +20,44 @@ class MealCalendarPage extends StatefulWidget {
 class _MealCalendarPageState extends State<MealCalendarPage> {
   DateTime _focusedDay = DateTime.now(); // semaine affichée
   DateTime _selectedDay = DateTime.now(); // jour choisi
+
+  // Ouvre la page "Choisir une recette" pour un créneau du jour sélectionné
+  void _openAssign(MealSlot slot) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => AssignRecipePage(date: _selectedDay, slot: slot),
+      ),
+    );
+  }
+
+  // Bouton "Ajouter un repas" : on choisit d'abord le créneau
+  Future<void> _chooseSlot() async {
+    final slot = await showModalBottomSheet<MealSlot>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text(
+                'Quel repas ?',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
+            ),
+            for (final slot in MealSlot.values)
+              ListTile(
+                title: Text(slot.label),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.pop(ctx, slot),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (slot != null && mounted) _openAssign(slot);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -79,9 +118,9 @@ class _MealCalendarPageState extends State<MealCalendarPage> {
                   _buildSlot(context, plans, recipes, slot),
                 const SizedBox(height: 12),
 
-                // Bouton "Ajouter un repas" (assignation au commit 16)
+                // Bouton "Ajouter un repas"
                 ElevatedButton.icon(
-                  onPressed: () => _comingSoon(context),
+                  onPressed: _chooseSlot,
                   icon: const Icon(Icons.add, size: 20),
                   label: const Text('Ajouter un repas'),
                 ),
@@ -107,7 +146,8 @@ class _MealCalendarPageState extends State<MealCalendarPage> {
           : () => context.read<MealPlanProvider>().remove(_selectedDay, slot),
       onTap: () {
         if (recipe == null) {
-          _comingSoon(context);
+          // Créneau vide : on choisit une recette
+          _openAssign(slot);
         } else {
           // Repas planifié : ouvre la recette
           Navigator.of(context).push(
@@ -116,12 +156,6 @@ class _MealCalendarPageState extends State<MealCalendarPage> {
           );
         }
       },
-    );
-  }
-
-  void _comingSoon(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("L'assignation de recettes arrive bientôt")),
     );
   }
 }
