@@ -41,12 +41,31 @@ class ShoppingProvider extends ChangeNotifier {
   String get _periodKey => MealPlanProvider.dateKey(_start);
 
   // Semaine précédente / suivante / semaine en cours
-  void previousWeek() => _changeWeek(DateTime(_start.year, _start.month, _start.day - 7));
-  void nextWeek() => _changeWeek(DateTime(_start.year, _start.month, _start.day + 7));
+  void previousWeek() =>
+      _changeWeek(DateTime(_start.year, _start.month, _start.day - 7));
+  void nextWeek() =>
+      _changeWeek(DateTime(_start.year, _start.month, _start.day + 7));
   void currentWeek() => _changeWeek(DateTime.now());
 
   void _changeWeek(DateTime date) {
     _setWeek(date);
+    _rebuild();
+    notifyListeners();
+  }
+
+  // NOUVEAU : recalcule la liste (bouton "Générer automatiquement")
+  void refresh() {
+    _rebuild();
+    notifyListeners();
+  }
+
+  // NOUVEAU : décoche tous les produits
+  Future<void> uncheckAll() async {
+    final userId = _auth.user?.id;
+    if (userId == null) return;
+    for (final item in _items.where((item) => item.checked)) {
+      await _service.setChecked(userId, _periodKey, item.key, false);
+    }
     _rebuild();
     notifyListeners();
   }
@@ -103,8 +122,8 @@ class ShoppingProvider extends ChangeNotifier {
     );
     final all = [...generated, ..._service.getManual(userId)];
     _items = all
-        .map((item) =>
-            item.copyWith(checked: _service.isChecked(userId, _periodKey, item.key)))
+        .map((item) => item.copyWith(
+            checked: _service.isChecked(userId, _periodKey, item.key)))
         .toList();
   }
 
