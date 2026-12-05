@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/meal_plan_provider.dart';
 import 'providers/recipe_provider.dart';
+import 'providers/shopping_provider.dart';
 import 'services/storage_service.dart';
 import 'theme/app_theme.dart';
 import 'views/auth/auth_gate.dart';
@@ -19,12 +20,20 @@ Future<void> main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
-        // Ces deux providers ont besoin d'AuthProvider pour connaître l'utilisateur
+        // Ces providers ont besoin d'AuthProvider pour connaître l'utilisateur
         ChangeNotifierProvider(
           create: (context) => RecipeProvider(context.read<AuthProvider>()),
         ),
         ChangeNotifierProvider(
           create: (context) => MealPlanProvider(context.read<AuthProvider>()),
+        ),
+        // La liste de courses lit le planning et les recettes
+        ChangeNotifierProvider(
+          create: (context) => ShoppingProvider(
+            context.read<AuthProvider>(),
+            context.read<MealPlanProvider>(),
+            context.read<RecipeProvider>(),
+          ),
         ),
       ],
       child: const MyApp(),
