@@ -37,7 +37,7 @@ class AuthService {
     required String password,
   }) async {
     if (_findByEmail(email) != null) {
-      throw AuthException('Cet email est déjà utilisé');
+      throw AuthException('Cet email est déjà utilisé. Connectez-vous.');
     }
     final user = AppUser(
       id: const Uuid().v4(), // identifiant unique
@@ -50,17 +50,37 @@ class AuthService {
     return user;
   }
 
-  // CONNEXION : compare l'empreinte du mot de passe saisi avec celle enregistrée
+  // CONNEXION : 2 messages différents pour comprendre le problème
   Future<AppUser> login({
     required String email,
     required String password,
   }) async {
     final user = _findByEmail(email);
-    if (user == null || user.passwordHash != _hash(password)) {
-      throw AuthException('Email ou mot de passe incorrect');
+
+    // Aucun compte avec cet email
+    if (user == null) {
+      throw AuthException(
+          "Aucun compte trouvé avec cet email. Créez un compte, ou lancez l'appli sur le même port (localhost:5000).");
     }
+    // Le compte existe mais le mot de passe est faux
+    if (user.passwordHash != _hash(password)) {
+      throw AuthException('Mot de passe incorrect');
+    }
+
     await StorageService.session.put(_sessionKey, user.id);
     return user;
+  }
+
+  // NOUVEAU : change le nom de l'utilisateur (l'email et le mot de passe restent)
+  Future<AppUser> updateName(AppUser user, String newName) async {
+    final updated = AppUser(
+      id: user.id,
+      name: newName.trim(),
+      email: user.email,
+      passwordHash: user.passwordHash,
+    );
+    await StorageService.users.put(updated.id, updated.toMap());
+    return updated;
   }
 
   // DÉCONNEXION : efface la session

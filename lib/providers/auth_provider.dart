@@ -6,9 +6,9 @@ import '../services/auth_service.dart';
 class AuthProvider extends ChangeNotifier {
   final AuthService _service = AuthService();
 
-  AppUser? _user;        // utilisateur connecté (null = personne)
+  AppUser? _user; // utilisateur connecté (null = personne)
   bool _isLoading = false; // true pendant une inscription ou connexion
-  String? _error;        // message d'erreur à afficher (null = aucune)
+  String? _error; // message d'erreur à afficher (null = aucune)
 
   // Au démarrage : retrouve l'utilisateur resté connecté
   AuthProvider() {
@@ -40,6 +40,19 @@ class AuthProvider extends ChangeNotifier {
     required String password,
   }) async {
     return _run(() => _service.login(email: email, password: password));
+  }
+
+  // NOUVEAU : change le nom de l'utilisateur connecté
+  Future<bool> updateName(String name) async {
+    final current = _user;
+    if (current == null || name.trim().isEmpty) return false;
+    try {
+      _user = await _service.updateName(current, name);
+      notifyListeners(); // l'accueil et le profil affichent le nouveau nom
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   // DÉCONNEXION
