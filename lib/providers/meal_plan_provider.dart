@@ -53,6 +53,19 @@ class MealPlanProvider extends ChangeNotifier {
         .toList();
   }
 
+  // Construit un repas planifié (un seul par jour et par créneau)
+  MealPlan _buildPlan(
+      String userId, DateTime date, MealSlot slot, String recipeId) {
+    final key = dateKey(date);
+    return MealPlan(
+      id: '${userId}_${key}_${slot.name}',
+      userId: userId,
+      date: key,
+      slot: slot,
+      recipeId: recipeId,
+    );
+  }
+
   // ASSIGNER une recette à un jour et un créneau (remplace l'ancienne)
   Future<void> assign({
     required DateTime date,
@@ -62,15 +75,40 @@ class MealPlanProvider extends ChangeNotifier {
     final userId = _auth.user?.id;
     if (userId == null) return;
 
-    final key = dateKey(date);
-    final plan = MealPlan(
-      id: '${userId}_${key}_${slot.name}', // un seul repas par créneau
-      userId: userId,
-      date: key,
-      slot: slot,
-      recipeId: recipeId,
-    );
-    await _service.save(plan);
+    await _service.save(_buildPlan(userId, date, slot, recipeId));
+    _load();
+    notifyListeners();
+  }
+
+  // NOUVEAU : DÉPLACER un repas vers un autre jour et/ou un autre créneau
+  // Si le créneau visé est déjà occupé, les deux repas sont échangés.
+  Future<void> move({
+    required DateTime fromDate,
+    required MealSlot fromSlot,
+    required DateTime toDate,
+    required MealSlot toSlot,
+  }) async {
+    final userId = _auth.user?.id;
+    if (userId == null) return;
+
+    // Même endroit : rien à faire
+    if (dateKey(fromDate) == dateKey(toDate) && fromSlot == toSlot) return;
+
+    final from = getPlan(fromDate, fromSlot);
+    if (from == null) return;
+    final to = getPlan(toDate, toSlot);
+
+    // La recette déplacée prend la place visée
+    await _service.save(_buildPlan(userId, toDate, toSlot, from.recipeId));
+
+    if (to != null) {
+      // Créneau occupé : l'ancienne recette prend la place de départ (échange)
+      await _service.save(_buildPlan(userId, fromDate, fromSlot, to.recipeId));
+    } else {
+      // Créneau libre : la place de départ devient vide
+      await _service.delete(from.id);
+    }
+
     _load();
     notifyListeners();
   }
