@@ -1,30 +1,122 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:devmob_gestion_repas/models/ingredient.dart';
+import 'package:devmob_gestion_repas/models/meal_plan.dart';
+import 'package:devmob_gestion_repas/models/recipe.dart';
+import 'package:devmob_gestion_repas/widgets/meal_tile.dart';
+import 'package:devmob_gestion_repas/widgets/recipe_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:devmob_gestion_repas/main.dart';
+// Recette utilisée dans les tests
+Recipe _recipe({bool favorite = false}) {
+  return Recipe(
+    id: 'r1',
+    userId: 'u1',
+    name: 'Pancakes aux fruits',
+    description: 'Un petit-déjeuner gourmand',
+    category: 'Petit-déjeuner',
+    ingredients: [Ingredient(name: 'Farine', quantity: 200, unit: 'g')],
+    steps: ['Mélanger', 'Cuire'],
+    isFavorite: favorite,
+  );
+}
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  group('MealTile', () {
+    testWidgets('affiche "Aucun repas planifié" quand le créneau est vide',
+        (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: MealTile(slot: MealSlot.lunch, recipe: null, onTap: () {}),
+        ),
+      ));
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+      expect(find.text('Déjeuner'), findsOneWidget);
+      expect(find.text('Aucun repas planifié'), findsOneWidget);
+    });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    testWidgets('affiche le nom de la recette planifiée', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: MealTile(
+            slot: MealSlot.breakfast,
+            recipe: _recipe(),
+            onTap: () {},
+            onRemove: () {},
+          ),
+        ),
+      ));
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+      expect(find.text('Petit-déjeuner'), findsOneWidget);
+      expect(find.text('Pancakes aux fruits'), findsOneWidget);
+      expect(find.byIcon(Icons.close), findsOneWidget); // bouton "retirer"
+    });
+
+    testWidgets('le bouton retirer appelle onRemove', (tester) async {
+      var removed = false;
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: MealTile(
+            slot: MealSlot.dinner,
+            recipe: _recipe(),
+            onTap: () {},
+            onRemove: () => removed = true,
+          ),
+        ),
+      ));
+
+      await tester.tap(find.byIcon(Icons.close));
+      expect(removed, isTrue);
+    });
+  });
+
+  group('RecipeCard', () {
+    testWidgets('affiche le nom et la catégorie', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 200,
+            height: 250,
+            child: RecipeCard(recipe: _recipe(), onFavorite: () {}),
+          ),
+        ),
+      ));
+
+      expect(find.text('Pancakes aux fruits'), findsOneWidget);
+      expect(find.text('Petit-déjeuner'), findsOneWidget);
+    });
+
+    testWidgets('le cœur appelle onFavorite', (tester) async {
+      var tapped = false;
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 200,
+            height: 250,
+            child: RecipeCard(
+              recipe: _recipe(),
+              onFavorite: () => tapped = true,
+            ),
+          ),
+        ),
+      ));
+
+      await tester.tap(find.byIcon(Icons.favorite_border));
+      expect(tapped, isTrue);
+    });
+
+    testWidgets('un favori affiche le cœur plein', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 200,
+            height: 250,
+            child: RecipeCard(recipe: _recipe(favorite: true), onFavorite: () {}),
+          ),
+        ),
+      ));
+
+      expect(find.byIcon(Icons.favorite), findsOneWidget);
+      expect(find.byIcon(Icons.favorite_border), findsNothing);
+    });
   });
 }
