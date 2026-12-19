@@ -1,5 +1,3 @@
-import 'dart:io';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -10,6 +8,7 @@ import '../../models/recipe_categories.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/recipe_provider.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/recipe_image.dart';
 
 // Une ligne d'ingrédient dans le formulaire (nom + quantité + unité)
 class _IngredientRow {
@@ -62,9 +61,13 @@ class _AddRecipePageState extends State<AddRecipePage> {
       _category = r.category;
       _imagePath = r.imagePath;
       for (final i in r.ingredients) {
+        // 200.0 devient "200", 1.5 reste "1.5"
+        final quantity = i.quantity == i.quantity.roundToDouble()
+            ? i.quantity.toInt().toString()
+            : i.quantity.toString();
         _ingredients.add(_IngredientRow(
           name: i.name,
-          quantity: i.quantity.toString(),
+          quantity: quantity,
           unit: _units.contains(i.unit) ? i.unit : 'g',
         ));
       }
@@ -158,13 +161,6 @@ class _AddRecipePageState extends State<AddRecipePage> {
     }
   }
 
-  // Aperçu de la photo choisie
-  Widget _photoPreview() {
-    return kIsWeb
-        ? Image.network(_imagePath!, fit: BoxFit.cover)
-        : Image.file(File(_imagePath!), fit: BoxFit.cover);
-  }
-
   // Titre de section
   Widget _title(String text) {
     return Padding(
@@ -201,7 +197,7 @@ class _AddRecipePageState extends State<AddRecipePage> {
           SizedBox(
             width: 88,
             child: DropdownButtonFormField<String>(
-              initialValue: row.unit, // correction 1 : remplace "value"
+              initialValue: row.unit,
               isExpanded: true,
               decoration: const InputDecoration(
                 contentPadding:
@@ -274,101 +270,109 @@ class _AddRecipePageState extends State<AddRecipePage> {
         ],
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Photo facultative
-                GestureDetector(
-                  onTap: _pickImage,
-                  child: Container(
-                    height: 150,
-                    width: double.infinity,
-                    clipBehavior: Clip.antiAlias,
-                    decoration: BoxDecoration(
-                      color: AppColors.sage,
-                      borderRadius: BorderRadius.circular(12),
+        // RESPONSIVE : formulaire centré et limité en largeur sur grand écran
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Photo facultative (on la touche pour en choisir une)
+                    GestureDetector(
+                      onTap: _pickImage,
+                      child: Container(
+                        height: 150,
+                        width: double.infinity,
+                        clipBehavior: Clip.antiAlias,
+                        decoration: BoxDecoration(
+                          color: AppColors.sage,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: _imagePath == null
+                            ? const Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.photo_camera_outlined,
+                                      color: AppColors.primaryDark),
+                                  SizedBox(height: 6),
+                                  Text('Ajouter une photo',
+                                      style: TextStyle(
+                                          color: AppColors.primaryDark)),
+                                ],
+                              )
+                            : RecipeImage(path: _imagePath),
+                      ),
                     ),
-                    child: _imagePath == null
-                        ? const Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.photo_camera_outlined,
-                                  color: AppColors.primaryDark),
-                              SizedBox(height: 6),
-                              Text('Ajouter une photo',
-                                  style:
-                                      TextStyle(color: AppColors.primaryDark)),
-                            ],
-                          )
-                        : _photoPreview(),
-                  ),
-                ),
-                if (_imagePath != null)
-                  TextButton(
-                    onPressed: () => setState(() => _imagePath = null),
-                    child: const Text('Retirer la photo'),
-                  ),
+                    if (_imagePath != null)
+                      TextButton(
+                        onPressed: () => setState(() => _imagePath = null),
+                        child: const Text('Retirer la photo'),
+                      ),
 
-                _title('Nom de la recette *'),
-                TextFormField(
-                  controller: _nameCtrl,
-                  decoration:
-                      const InputDecoration(hintText: 'Ex : Poulet au curry'),
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Entrez le nom de la recette'
-                      : null,
-                ),
+                    _title('Nom de la recette *'),
+                    TextFormField(
+                      controller: _nameCtrl,
+                      decoration: const InputDecoration(
+                          hintText: 'Ex : Poulet au curry'),
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Entrez le nom de la recette'
+                          : null,
+                    ),
 
-                _title('Catégorie *'),
-                DropdownButtonFormField<String>(
-                  initialValue: _category, // correction 2 : remplace "value"
-                  decoration: const InputDecoration(
-                      hintText: 'Sélectionner une catégorie'),
-                  items: recipeCategories
-                      .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                      .toList(),
-                  onChanged: (c) => setState(() => _category = c),
-                  validator: (c) =>
-                      c == null ? 'Choisissez une catégorie' : null,
-                ),
+                    _title('Catégorie *'),
+                    DropdownButtonFormField<String>(
+                      initialValue: _category,
+                      decoration: const InputDecoration(
+                          hintText: 'Sélectionner une catégorie'),
+                      items: recipeCategories
+                          .map((c) =>
+                              DropdownMenuItem(value: c, child: Text(c)))
+                          .toList(),
+                      onChanged: (c) => setState(() => _category = c),
+                      validator: (c) =>
+                          c == null ? 'Choisissez une catégorie' : null,
+                    ),
 
-                _title('Description'),
-                TextFormField(
-                  controller: _descCtrl,
-                  maxLines: 3,
-                  maxLength: 500,
-                  decoration:
-                      const InputDecoration(hintText: 'Décrivez la recette...'),
-                ),
+                    _title('Description'),
+                    TextFormField(
+                      controller: _descCtrl,
+                      maxLines: 3,
+                      maxLength: 500,
+                      decoration: const InputDecoration(
+                          hintText: 'Décrivez la recette...'),
+                    ),
 
-                _title('Ingrédients'),
-                for (var i = 0; i < _ingredients.length; i++) _ingredientRow(i),
-                OutlinedButton.icon(
-                  onPressed: () =>
-                      setState(() => _ingredients.add(_IngredientRow())),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Ajouter un ingrédient'),
-                ),
+                    _title('Ingrédients'),
+                    for (var i = 0; i < _ingredients.length; i++)
+                      _ingredientRow(i),
+                    OutlinedButton.icon(
+                      onPressed: () =>
+                          setState(() => _ingredients.add(_IngredientRow())),
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Ajouter un ingrédient'),
+                    ),
 
-                _title('Étapes de préparation'),
-                for (var i = 0; i < _steps.length; i++) _stepRow(i),
-                OutlinedButton.icon(
-                  onPressed: () =>
-                      setState(() => _steps.add(TextEditingController())),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Ajouter une étape'),
-                ),
+                    _title('Étapes de préparation'),
+                    for (var i = 0; i < _steps.length; i++) _stepRow(i),
+                    OutlinedButton.icon(
+                      onPressed: () => setState(
+                          () => _steps.add(TextEditingController())),
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Ajouter une étape'),
+                    ),
 
-                const SizedBox(height: 28),
-                ElevatedButton(
-                  onPressed: _save,
-                  child: const Text('Enregistrer'),
+                    const SizedBox(height: 28),
+                    ElevatedButton(
+                      onPressed: _save,
+                      child: const Text('Enregistrer'),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
