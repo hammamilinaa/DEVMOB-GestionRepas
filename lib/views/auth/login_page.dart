@@ -49,114 +49,122 @@ class _LoginPageState extends State<LoginPage> {
 
     return Scaffold(
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(28, 48, 28, 24),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Logo vert
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(22),
-                  ),
-                  child: const Icon(Icons.restaurant,
-                      color: Colors.white, size: 36),
-                ),
-                const SizedBox(height: 16),
-
-                // Titre
-                const Text(
-                  'Bon retour !',
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Connectez-vous pour retrouver vos menus.',
-                  style: TextStyle(color: AppColors.textGrey),
-                ),
-                const SizedBox(height: 28),
-
-                // Champ email
-                const Text('Email',
-                    style: TextStyle(fontWeight: FontWeight.w600)),
-                const SizedBox(height: 6),
-                TextFormField(
-                  controller: _emailCtrl,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration:
-                      const InputDecoration(hintText: 'nom@exemple.com'),
-                  validator: (v) => (v == null || !v.contains('@'))
-                      ? 'Entrez un email valide'
-                      : null,
-                ),
-                const SizedBox(height: 16),
-
-                // Champ mot de passe (avec bouton oeil)
-                const Text('Mot de passe',
-                    style: TextStyle(fontWeight: FontWeight.w600)),
-                const SizedBox(height: 6),
-                TextFormField(
-                  controller: _passwordCtrl,
-                  obscureText: _hidePassword,
-                  decoration: InputDecoration(
-                    hintText: 'Votre mot de passe',
-                    suffixIcon: IconButton(
-                      icon: Icon(_hidePassword
-                          ? Icons.visibility_off
-                          : Icons.visibility),
-                      onPressed: () =>
-                          setState(() => _hidePassword = !_hidePassword),
+        // RESPONSIVE : on centre le formulaire et on limite sa largeur,
+        // pour qu'il reste lisible sur un grand écran (ordinateur, tablette)
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(28, 48, 28, 24),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Logo vert
+                    Container(
+                      width: 72,
+                      height: 72,
+                      decoration: BoxDecoration(
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(22),
+                      ),
+                      child: const Icon(Icons.restaurant,
+                          color: Colors.white, size: 36),
                     ),
-                  ),
-                  validator: (v) => (v == null || v.isEmpty)
-                      ? 'Entrez votre mot de passe'
-                      : null,
-                ),
+                    const SizedBox(height: 16),
 
-                // Message d'erreur (visible seulement s'il y en a un)
-                if (auth.error != null) ...[
-                  const SizedBox(height: 12),
-                  Text(auth.error!,
-                      style: const TextStyle(color: AppColors.error)),
-                ],
-                const SizedBox(height: 28),
-
-                // Bouton : affiche un cercle de chargement pendant la connexion
-                ElevatedButton(
-                  onPressed: auth.isLoading ? null : _submit,
-                  child: auth.isLoading
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.white),
-                        )
-                      : const Text('Se connecter'),
-                ),
-                const SizedBox(height: 24),
-
-                // Lien vers l'inscription
-                Center(
-                  child: TextButton(
-                    onPressed: () {
-                      context.read<AuthProvider>().clearError();
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const RegisterPage()),
-                      );
-                    },
-                    child: const Text(
-                      'Pas encore de compte ? Créer un compte',
-                      style: TextStyle(color: AppColors.primaryDark),
+                    // Titre
+                    const Text(
+                      'Bon retour !',
+                      style:
+                          TextStyle(fontSize: 28, fontWeight: FontWeight.w700),
                     ),
-                  ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Connectez-vous pour retrouver vos menus.',
+                      style: TextStyle(color: AppColors.textGrey),
+                    ),
+                    const SizedBox(height: 28),
+
+                    // Champ email
+                    const Text('Email',
+                        style: TextStyle(fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      controller: _emailCtrl,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration:
+                          const InputDecoration(hintText: 'nom@exemple.com'),
+                      validator: (v) => (v == null || !v.contains('@'))
+                          ? 'Entrez un email valide'
+                          : null,
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Champ mot de passe (avec bouton oeil)
+                    const Text('Mot de passe',
+                        style: TextStyle(fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      controller: _passwordCtrl,
+                      obscureText: _hidePassword,
+                      decoration: InputDecoration(
+                        hintText: 'Votre mot de passe',
+                        suffixIcon: IconButton(
+                          icon: Icon(_hidePassword
+                              ? Icons.visibility_off
+                              : Icons.visibility),
+                          onPressed: () =>
+                              setState(() => _hidePassword = !_hidePassword),
+                        ),
+                      ),
+                      validator: (v) => (v == null || v.isEmpty)
+                          ? 'Entrez votre mot de passe'
+                          : null,
+                    ),
+
+                    // Message d'erreur (visible seulement s'il y en a un)
+                    if (auth.error != null) ...[
+                      const SizedBox(height: 12),
+                      Text(auth.error!,
+                          style: const TextStyle(color: AppColors.error)),
+                    ],
+                    const SizedBox(height: 28),
+
+                    // Bouton : affiche un cercle de chargement pendant la connexion
+                    ElevatedButton(
+                      onPressed: auth.isLoading ? null : _submit,
+                      child: auth.isLoading
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: Colors.white),
+                            )
+                          : const Text('Se connecter'),
+                    ),
+                    const SizedBox(height: 24),
+
+                    // Lien vers l'inscription
+                    Center(
+                      child: TextButton(
+                        onPressed: () {
+                          context.read<AuthProvider>().clearError();
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                                builder: (_) => const RegisterPage()),
+                          );
+                        },
+                        child: const Text(
+                          'Pas encore de compte ? Créer un compte',
+                          style: TextStyle(color: AppColors.primaryDark),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
