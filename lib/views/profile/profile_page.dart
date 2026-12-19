@@ -1,12 +1,14 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../models/meal_plan.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/meal_plan_provider.dart';
 import '../../providers/recipe_provider.dart';
 import '../../theme/app_theme.dart';
 import '../recipe/favorites_page.dart';
 
-// Page de profil : infos, statistiques, menu et déconnexion
+// Page de profil : infos, statistiques, graphique, menu et déconnexion
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
 
@@ -22,7 +24,8 @@ class ProfilePage extends StatelessWidget {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(ok ? 'Profil mis à jour' : 'Impossible de modifier le nom'),
+        content:
+            Text(ok ? 'Profil mis à jour' : 'Impossible de modifier le nom'),
       ),
     );
   }
@@ -60,6 +63,12 @@ class ProfilePage extends StatelessWidget {
 
     final name = user?.name ?? '';
     final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
+
+    // Nombre de repas planifiés pour chaque créneau (pour le graphique)
+    final countBySlot = {
+      for (final slot in MealSlot.values)
+        slot: plans.plans.where((plan) => plan.slot == slot).length,
+    };
 
     return Scaffold(
       appBar: AppBar(title: const Text('Profil')),
@@ -132,6 +141,10 @@ class ProfilePage extends StatelessWidget {
           ),
           const SizedBox(height: 20),
 
+          // Graphique : répartition des repas par créneau
+          _MealChartCard(counts: countBySlot),
+          const SizedBox(height: 20),
+
           // Menu
           _MenuRow(
             icon: Icons.person_outline,
@@ -175,6 +188,146 @@ class ProfilePage extends StatelessWidget {
             child: const Text('Se déconnecter'),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// Carte du graphique : camembert + légende
+class _MealChartCard extends StatelessWidget {
+  final Map<MealSlot, int> counts; // nombre de repas planifiés par créneau
+
+  const _MealChartCard({required this.counts});
+
+  // Une couleur par créneau (la même dans le camembert et dans la légende)
+  Color _color(MealSlot slot) {
+    switch (slot) {
+      case MealSlot.breakfast:
+        return const Color(0xFFE39A6B);
+      case MealSlot.lunch:
+        return AppColors.primary;
+      case MealSlot.dinner:
+        return const Color(0xFF5E7FA3);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final total = counts.values.fold<int>(0, (sum, value) => sum + value);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Répartition de vos repas',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Quantité de repas planifiés par type de repas',
+              style: TextStyle(color: AppColors.textGrey, fontSize: 12),
+            ),
+            const SizedBox(height: 16),
+
+            // Aucun repas planifié : un message à la place du graphique
+            if (total == 0)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Center(
+                  child: Text(
+                    'Planifiez des repas dans l\'onglet Planning\npour voir la répartition.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.textGrey, height: 1.4),
+                  ),
+                ),
+              )
+            else
+              Row(
+                children: [
+                  // Le camembert
+                  SizedBox(
+                    width: 150,
+                    height: 150,
+                    child: PieChart(
+                      PieChartData(
+                        sectionsSpace: 2,
+                        centerSpaceRadius: 28,
+                        sections: [
+                          for (final slot in MealSlot.values)
+                            // On n'affiche pas les parts vides
+                            if (counts[slot]! > 0)
+                              PieChartSectionData(
+                                value: counts[slot]!.toDouble(),
+                                color: _color(slot),
+                                radius: 46,
+                                title: '${counts[slot]}',
+                                titleStyle: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14,
+                                ),
+                              ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 20),
+
+                  // La légende
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final slot in MealSlot.values)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 5),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 12,
+                                  height: 12,
+                                  decoration: BoxDecoration(
+                                    color: _color(slot),
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(slot.label,
+                                      style: const TextStyle(fontSize: 13)),
+                                ),
+                                Text(
+                                  '${counts[slot]}',
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w700),
+                                ),
+                              ],
+                            ),
+                          ),
+                        const Divider(height: 16),
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: Text('Total',
+                                  style: TextStyle(
+                                      fontSize: 13,
+                                      color: AppColors.textGrey)),
+                            ),
+                            Text('$total',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w700)),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
       ),
     );
   }
