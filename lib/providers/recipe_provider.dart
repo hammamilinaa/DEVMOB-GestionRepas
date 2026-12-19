@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../models/recipe.dart';
 import '../services/recipe_service.dart';
+import '../services/starter_recipes.dart';
+import '../services/storage_service.dart';
 import 'auth_provider.dart';
 
 // Garde les recettes de l'utilisateur connecté en mémoire
@@ -12,6 +14,7 @@ class RecipeProvider extends ChangeNotifier {
 
   RecipeProvider(this._auth) {
     _load();
+    _seedIfNeeded();
     // Quand l'utilisateur change (connexion, déconnexion), on recharge
     _auth.addListener(_onAuthChanged);
   }
@@ -59,6 +62,23 @@ class RecipeProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Offre les recettes de départ, une seule fois par utilisateur
+  Future<void> _seedIfNeeded() async {
+    final user = _auth.user;
+    if (user == null) return;
+
+    final flag = 'starter:${user.id}';
+    if (StorageService.session.get(flag) == true) return;
+
+    // On note tout de suite que c'est fait, pour ne jamais les ajouter deux fois
+    await StorageService.session.put(flag, true);
+    for (final recipe in StarterRecipes.build(user.id)) {
+      await _service.save(recipe);
+    }
+    _load();
+    notifyListeners();
+  }
+
   // Recharge la liste depuis Hive pour l'utilisateur connecté
   void _load() {
     final userId = _auth.user?.id;
@@ -68,6 +88,7 @@ class RecipeProvider extends ChangeNotifier {
   void _onAuthChanged() {
     _load();
     notifyListeners();
+    _seedIfNeeded();
   }
 
   @override

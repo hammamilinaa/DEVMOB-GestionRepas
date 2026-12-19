@@ -1,9 +1,8 @@
-import 'dart:io';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import '../models/recipe.dart';
 import '../models/recipe_categories.dart';
 import '../theme/app_theme.dart';
+import 'recipe_image.dart';
 
 // Carte d'une recette : photo, cœur favori, nom, catégorie
 class RecipeCard extends StatelessWidget {
@@ -17,23 +16,6 @@ class RecipeCard extends StatelessWidget {
     required this.onFavorite,
     this.onTap,
   });
-
-  // Photo de la recette, ou une icône si elle n'a pas de photo
-  Widget _buildImage() {
-    final path = recipe.imagePath;
-    if (path == null) {
-      return Container(
-        color: AppColors.sage,
-        child: const Center(
-          child: Icon(Icons.restaurant, size: 36, color: AppColors.primary),
-        ),
-      );
-    }
-    // Sur le web on lit l'image par son adresse, sinon depuis le fichier
-    return kIsWeb
-        ? Image.network(path, fit: BoxFit.cover)
-        : Image.file(File(path), fit: BoxFit.cover);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +31,7 @@ class RecipeCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  _buildImage(),
+                  RecipeImage(path: recipe.imagePath),
                   Positioned(
                     top: 6,
                     right: 6,
