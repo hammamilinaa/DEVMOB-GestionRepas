@@ -60,7 +60,7 @@ class AuthService {
     // Aucun compte avec cet email
     if (user == null) {
       throw AuthException(
-          "Aucun compte trouvé avec cet email. Créez un compte, ou lancez l'appli sur le même port (localhost:5000).");
+          'Aucun compte trouvé avec cet email. Créez un compte pour commencer.');
     }
     // Le compte existe mais le mot de passe est faux
     if (user.passwordHash != _hash(password)) {
@@ -71,7 +71,7 @@ class AuthService {
     return user;
   }
 
-  // NOUVEAU : change le nom de l'utilisateur (l'email et le mot de passe restent)
+  // Change le nom de l'utilisateur (l'email et le mot de passe restent)
   Future<AppUser> updateName(AppUser user, String newName) async {
     final updated = AppUser(
       id: user.id,
