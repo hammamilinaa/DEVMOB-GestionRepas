@@ -108,6 +108,7 @@ flutter test
 - Les données sont **locales** : pas de synchronisation entre appareils.
 - Sur le web, une photo choisie dans la galerie n'est pas conservée après la fermeture de l'onglet. Les photos des recettes de départ, intégrées à l'appli, ne sont pas concernées.
 - L'authentification est locale (SHA-256 sans sel). Pour un usage réel, il faudrait Firebase Auth.
+- Sur la démo en ligne, **créez simplement un compte** pour tester : les comptes et les recettes sont enregistrés dans votre navigateur et ne sont pas partagés entre visiteurs.
 
 ## Auteur
 
